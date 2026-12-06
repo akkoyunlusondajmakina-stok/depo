@@ -375,7 +375,7 @@ function renderProducts(){
 function renderUsers(){
   const q=normalizeText($('#userSearch').value);
   const rows=db.users.filter(u=>!u._deleted).filter(u=>!q||normalizeText(`${u.name} ${u.username} ${u.job}`).includes(q));
-  $('#userRows').innerHTML=rows.map(u=>`<tr><td><div class="cell-user"><div class="avatar sm">${initials(u.name)}</div><div><b>${escapeHtml(u.name)}</b><small class="td-sub">@${escapeHtml(u.username)}</small></div></div></td><td>${escapeHtml(u.job||'-')}</td><td><span class="stock-pill ${['super_admin','admin'].includes(u.role)?'pill-low':'pill-ok'}">${escapeHtml(roleNames[u.role]||u.role)}</span></td><td><span class="stock-pill ${u.active?'pill-ok':'pill-inactive'}">${u.active?'Aktif':'Pasif'}</span></td><td><div class="row-actions"><button class="mini-btn" data-edit-user="${u.id}">Düzenle</button><button class="mini-btn danger" data-delete-user="${u.id}" ${u.protected?'disabled':''}>Sil</button></div></td></tr>`).join('');
+  $('#userRows').innerHTML=rows.map(u=>`<tr><td><div class="cell-user"><div class="avatar sm">${initials(u.name)}</div><div><b>${escapeHtml(u.name)}</b><small class="td-sub">@${escapeHtml(u.username)}</small></div></div></td><td>${escapeHtml(u.job||'-')}</td><td><span class="stock-pill ${['super_admin','admin'].includes(u.role)?'pill-low':'pill-ok'}">${escapeHtml(roleNames[u.role]||u.role)}</span></td><td><span class="stock-pill ${u.active?'pill-ok':'pill-inactive'}">${u.active?'Aktif':'Pasif'}</span></td><td><div class="row-actions"><button class="mini-btn" data-edit-user="${u.id}">Düzenle</button><button class="mini-btn danger" data-delete-user="${u.id}" ${u.protected&&!isAdmin()?'disabled':''}>Sil</button></div></td></tr>`).join('');
   $$('[data-edit-user]').forEach(b=>b.onclick=()=>openUserModal(b.dataset.editUser));
   $$('[data-delete-user]').forEach(b=>b.onclick=()=>deleteUser(b.dataset.deleteUser));
 }
@@ -613,7 +613,7 @@ function saveUser(e){
   else{ uidv=uid('u'); db.users.push({id:uidv,...data,assignment:'Genel',protected:false}); }
   saveDb(); markDirty('users',uidv); closeModal('userModal'); renderAll(); toast('Kullanıcı kaydedildi.');
 }
-function deleteUser(id){ const u=userById(id); if(!u||u.protected)return; if(currentUser.id===id)return toast('Kendi hesabınızı silemezsiniz.'); if(!confirm(`${u.name} kullanıcısını silmek istiyor musunuz?`))return; u._deleted=true; u.active=false; saveDb(); markDirty('users',id); renderAll(); toast('Kullanıcı silindi.'); }
+function deleteUser(id){ const u=userById(id); if(!u)return; if(u.protected){ if(!isAdmin())return; const others=db.users.filter(x=>x.id!==u.id&&!x._deleted&&x.active!==false&&['super_admin','admin'].includes(x.role)); if(!others.length) return toast('Sistemde en az bir yönetici kalmalı.'); } if(currentUser.id===id)return toast('Kendi hesabınızı silemezsiniz.'); if(!confirm(`${u.name} kullanıcısını silmek istiyor musunuz?`))return; u._deleted=true; u.active=false; saveDb(); markDirty('users',id); renderAll(); toast('Kullanıcı silindi.'); }
 
 /* ---- QR etiketler ---- */
 const OFFSET_KEY='depoTakipLabelOffset';
