@@ -19,12 +19,13 @@ const BRANDS=()=>[...new Set(PRICE.items.map(i=>i.b))].sort((a,b)=>a.localeCompa
 async function loadPrice(){
   if(PRICE) return;
   const [p,m]=await Promise.all([fetch('./fiyat.json',{cache:'no-cache'}).then(r=>r.json()),fetch('./eslesme.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}))]);
-  PRICE=p; NAMEMAP=m; PRICE.items.forEach(i=>PBY[i.id]=i);
+  if(!p||!Array.isArray(p.items)) throw new Error('fiyat.json okunamadı');
+  PRICE=p; NAMEMAP=m||{}; PRICE.items.forEach(i=>PBY[i.id]=i);
   if(!KUR) KUR={usd:p.usd,eur:p.eur,date:p.date,src:'Fiyat listesi'};
 }
 async function loadOrders(){
   try{
-    const rows=await cloudFetch(`${ORD_TABLE}?select=id,data`);
+    const rows=(await cloudFetch(`${ORD_TABLE}?select=id,data`))||[];
     const k=rows.find(r=>r.id===KUR_ID); if(k&&k.data&&k.data.usd) KUR=k.data;
     ORDERS=rows.filter(r=>r.id!==KUR_ID).map(r=>r.data).filter(Boolean).sort((a,b)=>(b.ts||0)-(a.ts||0));
     loaded=true; $('#ordWarn').classList.add('hidden');
@@ -53,8 +54,10 @@ function renderList(){
   $$('[data-ord-open]').forEach(x=>x.onclick=()=>openOrder(x.dataset.ordOpen));
 }
 function openOrder(id){ const o=ORDERS.find(x=>x.id===id); if(!o) return; cur=deepClone(o); dirty=false; addTab='stock'; renderEditor(); }
-function newOrder(){
-  const brand=$('#ordBrandFilter').value||BRANDS()[0];
+async function newOrder(){
+  if(!PRICE){ await showOrders(); if(!PRICE) return; }
+  let brand=$('#ordBrandFilter').value;
+  if(!brand){ const c={}; db.products.filter(p=>p.active&&!p._deleted).forEach(p=>{const it=PBY[linkOf(p)]; if(it) c[it.b]=(c[it.b]||0)+1;}); brand=Object.keys(c).sort((x,y)=>c[y]-c[x])[0]||BRANDS()[0]; }
   cur={id:uid('o'),name:`${brand} siparişi ${new Date().toLocaleDateString('tr-TR')}`,brand,status:'taslak',kdv:20,note:'',lines:[],date:new Date().toLocaleDateString('tr-TR'),ts:Date.now(),by:currentUser?.name||'',kur:{...KUR}};
   dirty=true; addTab='stock'; renderEditor();
 }
@@ -172,8 +175,9 @@ async function doDeliver(){
   saveDb(); cur.status='teslim'; cur.delivered=formatNow(); closeModal('deliverModal'); await saveOrder(); renderEditor(); renderAll(); toast(`${n} kalem ${depot} stoğuna eklendi.`);
 }
 /* ---------- Başlat ---------- */
-async function showOrders(){
-  try{ await loadPrice(); }catch(e){ $('#ordWarn').textContent='Fiyat listesi (fiyat.json) yüklenemedi.'; $('#ordWarn').classList.remove('hidden'); return; }
+async function showOrders(){ try{ await showOrders2(); }catch(e){ $('#ordWarn').textContent='Siparişler açılırken hata: '+String(e&&e.stack||e).split('\n').slice(0,2).join(' '); $('#ordWarn').classList.remove('hidden'); } }
+async function showOrders2(){
+  try{ await loadPrice(); }catch(e){ $('#ordWarn').textContent='Fiyat listesi (fiyat.json) yüklenemedi. Sayfayı Ctrl+Shift+R ile yenileyin. ('+String(e.message||e).slice(0,80)+')'; $('#ordWarn').classList.remove('hidden'); return; }
   if(!loaded) await loadOrders();
   if(!$('#ordBrandFilter').options.length) $('#ordBrandFilter').innerHTML='<option value="">Tüm markalar</option>'+BRANDS().map(b=>`<option>${esc(b)}</option>`).join('');
   if(!$('#linkBrand').options.length) $('#linkBrand').innerHTML='<option value="">Tüm markalar</option>'+BRANDS().map(b=>`<option>${esc(b)}</option>`).join('');
@@ -197,5 +201,6 @@ function bind(){
   $('#kurEdit').onclick=()=>{ $('#kUsd').value=KUR.usd; $('#kEur').value=KUR.eur; openModal('kurModal'); };
   $('#kurOk').onclick=async()=>{ const u=Number($('#kUsd').value),e=Number($('#kEur').value); if(!(u>0&&e>0)) return toast('Geçerli kur girin.'); closeModal('kurModal'); await setKur({usd:u,eur:e,date:new Date().toLocaleDateString('tr-TR'),src:'Elle girildi'}); };
 }
-if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind); else bind();
+function init(){ bind(); if(document.querySelector('#orders.page.active')) showOrders(); }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
