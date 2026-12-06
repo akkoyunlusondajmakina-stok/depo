@@ -616,3 +616,23 @@ html,body{overflow-x:clip} /* hidden yerine clip: yapiskan ust bari bozmaz */
 /* ---- KDV çipi ---- */
 .bill-chip.vat{border-color:#f2c14e;background:#fdf8ec}
 .bill-chip.vat b{color:#a97600}
+
+/* ---- Siparişler ---- */
+.ord-warn{background:var(--bad-bg);color:var(--bad-tx);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13.5px}
+.ord-kurbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding:14px 18px}
+.ord-kurbar #ordKur{font-size:15px;font-variant-numeric:tabular-nums}
+.ord-head{grid-template-columns:2fr 1.2fr .6fr 2fr}
+.ord-lines{margin:12px 0}
+.ord-qty{width:86px;border:1px solid var(--line);border-radius:9px;padding:8px 9px;font-size:15px;text-align:right}
+.ord-qty:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,102,255,.12)}
+.ord-totals{display:grid;justify-content:end;gap:6px;padding:14px 18px 18px;border-top:1px solid var(--line)}
+.ord-totals div{display:flex;justify-content:space-between;gap:40px;font-variant-numeric:tabular-nums}
+.ord-totals div span{color:var(--muted)}
+.ord-totals .grand{font-size:18px;border-top:1px solid var(--line);padding-top:8px}
+.ord-totals .grand span{color:inherit;font-weight:700}
+.ord-tabs{display:flex;gap:6px;margin-bottom:10px}
+.ord-tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px}
+.ord-tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ord-check{display:flex;align-items:center;gap:7px;font-size:13px;color:#4a4c53}
+#ordEditor .panel{margin-bottom:12px}
+@media(max-width:760px){.ord-head{grid-template-columns:1fr 1fr}}

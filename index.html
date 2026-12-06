@@ -12,10 +12,11 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <link rel="stylesheet" href="./app.css?v=66">
+  <link rel="stylesheet" href="./app.css?v=67">
   <script defer src="./qrcode.min.js?v=64"></script>
   <script defer src="./jsqr.js?v=64"></script>
-  <script defer src="./app.js?v=66"></script>
+  <script defer src="./app.js?v=67"></script>
+  <script defer src="./siparis.js?v=67"></script>
 </head>
 <body>
   <section id="loginView" class="login-view">
@@ -77,6 +78,7 @@
         <button data-page="movements"><span>⇄</span>Hareketler</button>
         <button data-page="stocks"><span>▦</span>Stok</button>
         <button data-page="muhasebe"><span>₺</span>Muhasebe</button>
+        <button data-page="orders" data-admin-only><span>🛒</span>Siparişler</button>
         <button data-page="reports" data-admin-only><span>▤</span>Raporlar</button>
         <button data-page="products" data-admin-only><span>◇</span>Ürünler</button>
         <button data-page="users" data-admin-only><span>♟</span>Kullanıcılar</button>
@@ -161,6 +163,38 @@
             <div class="table-wrap"><table><thead><tr><th>Tarih · Saat</th><th>Malzeme</th><th>Miktar</th><th>Nereye</th><th>Personel</th><th>Birim ₺</th><th>Net ₺</th><th>KDV ₺</th><th>Toplam ₺</th><th>Fatura</th><th>Ödeme</th><th>Durum</th><th></th></tr></thead><tbody id="billRows"></tbody></table></div>
             <div id="billEmpty" class="empty hidden">Kayıt yok. Depodan çıkış yapılan ürünler burada listelenir.</div>
           </article>
+        </section>
+
+        <section id="orders" class="page">
+          <div id="ordWarn" class="ord-warn hidden"></div>
+          <div class="ord-kurbar panel"><div><small class="muted">Güncel kur</small><div id="ordKur">—</div></div><div class="button-stack"><button id="kurFetch" class="btn btn-outline">↻ Kuru güncelle</button><button id="kurEdit" class="btn btn-outline">Elle gir</button></div></div>
+          <div id="ordListWrap">
+            <div class="filter-bar"><select id="ordBrandFilter"></select><button id="ordNew" class="btn btn-primary">＋ Yeni Sipariş Listesi</button></div>
+            <article class="panel no-pad">
+              <div class="table-wrap"><table><thead><tr><th>Sipariş</th><th>Marka</th><th>Kalem</th><th>KDV hariç</th><th>Genel toplam</th><th>Durum</th><th></th></tr></thead><tbody id="ordRows"></tbody></table></div>
+              <div id="ordEmpty" class="empty hidden">Henüz sipariş listesi yok. "＋ Yeni Sipariş Listesi" ile başlayın.</div>
+            </article>
+          </div>
+          <div id="ordEditor" class="hidden">
+            <div class="filter-bar"><button id="ordBack" class="btn btn-outline">‹ Listeler</button><span id="oStatus"></span><span style="flex:1"></span><button id="ordRefresh" class="btn btn-outline">↻ Fiyatları güncelle</button><button id="ordXlsx" class="btn btn-outline">⬇ Excel</button><button id="ordSent" class="btn btn-outline">Gönderildi</button><button id="ordDeliver" class="btn btn-outline">📦 Teslim alındı</button><button id="ordSave" class="btn btn-primary">Kaydet</button></div>
+            <article class="panel">
+              <div class="form-grid ord-head"><label class="field"><span>Liste adı</span><input id="oName"></label><label class="field"><span>Marka / tedarikçi</span><select id="oBrand"></select></label><label class="field"><span>KDV %</span><input id="oKdv" type="number" min="0" step="1"></label><label class="field"><span>Not</span><input id="oNote" placeholder="Örn: teslim yeri, ödeme vadesi"></label></div>
+              <p id="oKurInfo" class="td-sub"></p>
+            </article>
+            <article class="panel no-pad ord-lines">
+              <div class="panel-head" style="padding:16px 18px 0"><div><h3>Sipariş kalemleri</h3><p>Birim alış = liste fiyatı × (1 − iskonto) × kur. Kâr ve nakliye dahil değil.</p></div></div>
+              <div class="table-wrap"><table><thead><tr><th>#</th><th>Ürün</th><th>Adet</th><th>Liste</th><th>İsk.</th><th>Birim alış</th><th>Tutar</th><th></th></tr></thead><tbody id="oLines"></tbody></table></div>
+              <div id="oEmpty" class="empty">Aşağıdan ürün ekleyin.</div>
+              <div id="oTotals" class="ord-totals"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head"><div><h3>Ürün ekle</h3><p>Stoğu az olanlar üstte. Adedi yazıp "Ekle"ye basın.</p></div></div>
+              <div id="ordTabs" class="ord-tabs"><button data-tab="stock" class="active">Stoktan seç</button><button data-tab="price">Fiyat listesinden ara</button></div>
+              <div class="filter-bar"><label class="search-box">⌕<input id="oSearch" placeholder="Ürün adı veya kod ara"></label><label id="oAllStockWrap" class="ord-check"><input id="oAllStock" type="checkbox"> Tüm stok ürünlerini göster</label></div>
+              <div id="oAdd"></div>
+            </article>
+            <div class="filter-bar" style="justify-content:flex-end"><button id="ordDelete" class="mini-btn danger">Bu listeyi sil</button></div>
+          </div>
         </section>
 
         <section id="reports" class="page">
@@ -334,6 +368,15 @@
   </div></div>
 
   <div id="labelSheet" class="label-sheet" aria-hidden="true"></div>
+  <div id="linkModal" class="modal hidden"><div class="modal-card modal-lg"><div class="modal-head"><div><h3>Fiyat listesinden eşleştir</h3><p id="linkTitle"></p></div><button class="icon-btn" data-close-modal="linkModal">✕</button></div>
+    <div class="filter-bar"><select id="linkBrand"></select><label class="search-box">⌕<input id="linkSearch" placeholder="Kod veya ad ara"></label></div>
+    <div class="table-wrap" style="max-height:380px;overflow:auto"><table><tbody id="linkRows"></tbody></table></div></div></div>
+  <div id="deliverModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><h3>Sipariş teslim alındı</h3><p id="delInfo"></p></div><button class="icon-btn" data-close-modal="deliverModal">✕</button></div>
+    <label class="field"><span>Hangi depoya girsin?</span><select id="delDepot"><option>Ostim Depo</option><option>Yenikent Depo</option><option>Ofis Depo</option></select></label>
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="deliverModal">Vazgeç</button><button type="button" id="delOk" class="btn btn-primary">Stoğa işle</button></div></div></div>
+  <div id="kurModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><h3>Kuru elle gir</h3><p>Tedarikçinin kullandığı kuru yazın (ör. TCMB satış).</p></div><button class="icon-btn" data-close-modal="kurModal">✕</button></div>
+    <div class="form-grid"><label class="field"><span>USD (₺)</span><input id="kUsd" type="number" step="0.0001"></label><label class="field"><span>EUR (₺)</span><input id="kEur" type="number" step="0.0001"></label></div>
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="kurModal">Vazgeç</button><button type="button" id="kurOk" class="btn btn-primary">Kaydet</button></div></div></div>
   <div id="modalOverlay" class="overlay hidden"></div><div id="toast" class="toast hidden"></div>
   <div id="versionTag" class="version-tag" title="Sistem sürümü"></div>
 </body>

@@ -14,7 +14,7 @@ let currentUser = null;
 
 function deepClone(v){ return JSON.parse(JSON.stringify(v)); }
 function uid(p){ return `${p}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`; }
-const APP_VERSION='v63';
+const APP_VERSION='v67';
 function normalizeText(v){ return String(v ?? '').toLocaleLowerCase('tr-TR').trim(); }
 /* QR içeriği daima ASCII olmalı: kütüphane Türkçe karakterlerde kapasiteyi yanlış hesaplayıp "code length overflow" veriyor. */
 const TR_ASCII={'ç':'c','Ç':'C','ğ':'g','Ğ':'G','ı':'i','İ':'I','ö':'o','Ö':'O','ş':'s','Ş':'S','ü':'u','Ü':'U'};
@@ -278,11 +278,11 @@ function login(username,password){
 function logout(){ localStorage.removeItem(SESSION_KEY); currentUser=null; $('#appView').classList.add('hidden'); $('#staffView').classList.add('hidden'); $('#loginView').classList.remove('hidden'); $('#loginPass').value=''; refreshAuthView(); }
 
 /* ---- Yönetici sayfaları ---- */
-const pageTitles={dashboard:'Ana Sayfa',movements:'Hareketler',stocks:'Stok',muhasebe:'Muhasebe',reports:'Raporlar',products:'Ürünler',users:'Kullanıcılar',settings:'Ayarlar'};
+const pageTitles={orders:'Siparişler',dashboard:'Ana Sayfa',movements:'Hareketler',stocks:'Stok',muhasebe:'Muhasebe',reports:'Raporlar',products:'Ürünler',users:'Kullanıcılar',settings:'Ayarlar'};
 function applyShellPerms(){ const restricted=!isAdmin(); $$('[data-admin-only]').forEach(el=>el.classList.toggle('hidden',restricted)); $$('[data-super-only]').forEach(el=>el.classList.toggle('hidden',currentUser?.role!=='super_admin')); $('#scanTopBtn').classList.toggle('hidden',!canWrite()); }
 function goPage(page){
   if(!isPanelUser()) return;
-  if(!isAdmin()&&['products','users','settings','reports'].includes(page)) page='dashboard';
+  if(!isAdmin()&&['products','users','settings','reports','orders'].includes(page)) page='dashboard';
   localStorage.setItem('depoTakipLastPage',page);
   if(page==='settings') renderSnapshots();
   if(page==='reports') renderReports();
@@ -299,6 +299,7 @@ function goPage(page){
   if(page==='muhasebe') renderBilling();
   if(page==='products') renderProducts();
   if(page==='users') renderUsers();
+  if(page==='orders'&&window.showOrders) window.showOrders();
 }
 function renderAll(){ if(!isPanelUser())return; renderDashboard(); renderMovements(); renderStocks(); renderProducts(); renderUsers(); renderBilling(); renderNotifications(); }
 
