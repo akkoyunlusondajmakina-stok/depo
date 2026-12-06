@@ -1,0 +1,340 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0d1526">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Akkoyunlu Depo">
+  <title>Akkoyunlu Sondaj · Depo Takip</title>
+  <link rel="preconnect" href="https://allgvnzkgklhkrbiftmk.supabase.co" crossorigin>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./app.css?v=65">
+  <script defer src="./qrcode.min.js?v=64"></script>
+  <script defer src="./jsqr.js?v=64"></script>
+  <script defer src="./app.js?v=65"></script>
+</head>
+<body>
+  <section id="loginView" class="login-view">
+    <div class="login-brand">
+      <div class="brand-lockup"><span class="brand-mark">AS</span><span>AKKOYUNLU SONDAJ</span></div>
+      <div class="login-copy">
+        <span class="eyebrow">AKKOYUNLU SONDAJ · DEPO TAKİP</span>
+        <h1>Depo yönetimi, tek sistemde.</h1>
+        <p>Yönetici için detaylı kontrol paneli, personel için tek tuşla QR işlem.</p>
+      </div>
+      <small>Veriler bulutta saklanır; tüm cihazlarda aynı stok görünür.</small>
+    </div>
+    <div class="login-panel">
+      <form id="loginForm" class="login-card">
+        <div class="mobile-brand"><span class="brand-mark">AS</span><b>AKKOYUNLU SONDAJ</b></div>
+        <h2>Giriş</h2>
+        <label class="field"><span>Kullanıcı adı</span><input id="loginUser" autocomplete="username" required></label>
+        <label class="field"><span>Şifre</span><input id="loginPass" type="password" autocomplete="current-password" required></label>
+        <button class="btn btn-primary btn-block" type="submit">Giriş Yap</button>
+      </form>
+      <form id="setupForm" class="login-card hidden">
+        <div class="mobile-brand"><span class="brand-mark">AS</span><b>AKKOYUNLU SONDAJ</b></div>
+        <h2>İlk kurulum</h2>
+        <p class="muted">Yönetici hesabınızı oluşturun.</p>
+        <label class="field"><span>Ad soyad</span><input id="setupName" required></label>
+        <label class="field"><span>Kullanıcı adı</span><input id="setupUser" autocomplete="username" required></label>
+        <label class="field"><span>Şifre</span><input id="setupPass" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label class="field"><span>Şifre (tekrar)</span><input id="setupPass2" type="password" autocomplete="new-password" minlength="6" required></label>
+        <button class="btn btn-primary btn-block" type="submit">Yönetici Hesabını Oluştur</button>
+        <button type="button" id="setupRestoreBtn" class="login-reset">Başka cihazda hesabınız var mı? Yedek dosyasından kurun</button>
+        <input id="setupRestoreInput" type="file" accept="application/json" class="hidden">
+      </form>
+    </div>
+  </section>
+
+  <!-- PERSONEL: sadece QR -->
+  <div id="staffView" class="staff-shell hidden">
+    <header class="staff-bar">
+      <div class="brand-lockup"><span class="brand-mark">AS</span><b>AKKOYUNLU SONDAJ</b></div>
+      <div class="staff-user"><span class="cloud-chip">●</span><span id="staffName"></span><button id="staffLogoutBtn" class="btn btn-outline">Çıkış</button></div>
+    </header>
+    <main class="staff-main">
+      <h1 id="staffHello">Merhaba</h1>
+      <p class="staff-sub">Yapacağınız işlemi seçin, malzemenin QR etiketini okutun.</p>
+      <div class="staff-actions">
+        <button id="staffScanIn" class="staff-btn in"><span>⬇</span><b>GİRİŞ</b><small>Depoya mal girişi</small></button>
+        <button id="staffScanOut" class="staff-btn out"><span>⬆</span><b>ÇIKIŞ</b><small>Depodan mal çıkışı</small></button>
+      </div>
+      <div id="staffLast" class="staff-last hidden"></div>
+    </main>
+  </div>
+
+  <!-- YÖNETİCİ: detaylı panel -->
+  <div id="appView" class="admin-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand"><span class="brand-mark">AS</span><div><b>AKKOYUNLU SONDAJ</b><small>DEPO TAKİP</small></div></div>
+      <nav class="side-nav">
+        <button data-page="dashboard" class="active"><span>◧</span>Ana Sayfa</button>
+        <button data-page="movements"><span>⇄</span>Hareketler</button>
+        <button data-page="stocks"><span>▦</span>Stok</button>
+        <button data-page="muhasebe"><span>₺</span>Muhasebe</button>
+        <button data-page="reports" data-admin-only><span>▤</span>Raporlar</button>
+        <button data-page="products" data-admin-only><span>◇</span>Ürünler</button>
+        <button data-page="users" data-admin-only><span>♟</span>Kullanıcılar</button>
+        <button data-page="settings" data-admin-only><span>⚙</span>Ayarlar</button>
+      </nav>
+      <div class="sidebar-footer"><div class="avatar" id="avatar">A</div><div class="profile-text"><b id="currentName"></b><small id="currentRole"></small></div><button id="logoutBtn" class="icon-btn dark" title="Çıkış">⎋</button></div>
+    </aside>
+    <div id="sidebarOverlay" class="overlay hidden"></div>
+
+    <div class="admin-main">
+      <header class="topbar">
+        <div class="topbar-left"><button id="menuBtn" class="icon-btn mobile-only">☰</button><h2 id="pageTitle">Ana Sayfa</h2></div>
+        <div class="topbar-actions">
+          <span class="cloud-chip">●</span>
+          <button id="scanTopBtn" class="btn btn-primary">▣ QR Okut</button>
+          <button id="notifBtn" class="icon-btn badge-btn" aria-label="Bildirimler">🔔<span id="notifCount" class="hidden">0</span></button>
+        </div>
+      </header>
+
+      <div id="notifPanel" class="notif-panel hidden">
+        <div class="notif-head"><b>Bildirimler</b><button id="markReadBtn" class="mini-btn">Tümünü okundu say</button></div>
+        <div id="notifList" class="notif-list"></div>
+      </div>
+
+      <nav id="mobileTabs" class="mobile-tabs">
+        <button data-page="dashboard" class="active"><span>◧</span>Ana Sayfa</button>
+        <button data-page="movements"><span>⇄</span>Hareket</button>
+        <button data-page="stocks"><span>▦</span>Stok</button>
+        <button data-page="muhasebe"><span>₺</span>Muhasebe</button>
+        <button type="button" id="tabMenuBtn"><span>☰</span>Menü</button>
+      </nav>
+
+      <main class="admin-content">
+        <section id="dashboard" class="page active">
+          <div class="metric-grid">
+            <article class="metric-card"><small>Ostim Depo</small><strong id="mOstim">0</strong><span>ürün çeşidi</span><div class="depot-extra"><span class="depot-crit" id="mOstimCrit">0 kritik</span><span class="depot-value" id="mOstimValue" data-admin-only>₺0</span></div></article>
+            <article class="metric-card"><small>Yenikent Depo</small><strong id="mYenikent">0</strong><span>ürün çeşidi</span><div class="depot-extra"><span class="depot-crit" id="mYenikentCrit">0 kritik</span><span class="depot-value" id="mYenikentValue" data-admin-only>₺0</span></div></article>
+            <article class="metric-card"><small>Ofis Depo</small><strong id="mOfis">0</strong><span>ürün çeşidi</span><div class="depot-extra"><span class="depot-crit" id="mOfisCrit">0 kritik</span><span class="depot-value" id="mOfisValue" data-admin-only>₺0</span></div></article>
+            <article class="metric-card warn"><small>Kritik Ürün</small><strong id="mCritical">0</strong><span>minimum altında</span></article>
+            <article class="metric-card"><small>Bugünkü İşlem</small><strong id="mToday">0</strong><span>giriş / çıkış</span></article>
+            <article class="metric-card link" id="mBillingCard"><small>Muhasebe</small><strong id="mBilling">0</strong><span>bekleyen + askıda</span></article>
+          </div>
+          <div class="dash-grid">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Son Hareketler</h3><p>Kim, hangi malzemeyi, saat kaçta</p></div><button class="text-btn" data-page="movements">Tümü ›</button></div>
+              <div class="table-wrap"><table><thead><tr><th>Saat</th><th>Personel</th><th>İşlem</th><th>Malzeme</th><th>Miktar</th><th>Nereye</th></tr></thead><tbody id="dashMovements"></tbody></table></div>
+              <div id="dashMovementsEmpty" class="empty hidden">Henüz hareket yok.</div>
+            </article>
+            <div class="dash-side">
+              <article class="panel">
+                <div class="panel-head"><div><h3>Kritik Stok</h3><p>Minimum seviyenin altında</p></div></div>
+                <div id="dashCritical" class="critical-list"></div>
+              </article>
+              <article class="panel">
+                <div class="panel-head"><div><h3>Depo Dağılımı</h3><p>Ürün çeşidi dağılımı</p></div></div>
+                <div id="dashBars" class="bar-list"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="movements" class="page">
+          <div class="filter-bar"><label class="search-box">⌕<input id="movementSearch" placeholder="Malzeme, personel veya hedef ara"></label><select id="movementType"><option value="all">Tüm işlemler</option><option>Giriş</option><option>Makine Çıkışı</option><option>Vinç Çıkışı</option><option>Satış</option><option>Transfer</option><option>İptal</option></select><button id="movementCsvBtn" class="btn btn-outline">CSV İndir</button></div>
+          <article class="panel no-pad">
+            <div class="table-wrap"><table><thead><tr><th>Tarih · Saat</th><th>Personel</th><th>İşlem</th><th>Malzeme</th><th>Miktar</th><th>Nereden</th><th>Nereye</th><th></th></tr></thead><tbody id="movementRows"></tbody></table></div>
+            <div id="movementEmpty" class="empty hidden">Kayıt bulunamadı.</div>
+          </article>
+        </section>
+
+        <section id="stocks" class="page">
+          <div class="filter-bar"><label class="search-box">⌕<input id="stockSearch" placeholder="Ürün adı veya kod ara"></label><button id="sayimBtn" class="btn btn-outline" data-admin-only>▣ Stok Sayımı</button><button id="bulkInBtn" class="btn btn-outline" data-admin-only>📥 Toplu Giriş</button><button id="bulkOutBtn" class="btn btn-outline" data-admin-only>📋 Toplu Çıkış</button><button id="stockCsvBtn" class="btn btn-outline">CSV İndir</button></div>
+          <article class="panel no-pad">
+            <div class="table-wrap"><table><thead><tr><th>Malzeme</th><th>Kod</th><th>Ostim</th><th>Yenikent</th><th>Ofis</th><th>Toplam</th><th>Durum</th><th></th></tr></thead><tbody id="stockRows"></tbody></table></div>
+            <div id="stockEmpty" class="empty hidden">Ürün bulunamadı.</div>
+          </article>
+        </section>
+
+        <section id="muhasebe" class="page">
+          <div class="filter-bar"><label class="search-box">⌕<input id="billSearch" placeholder="Malzeme, müşteri veya personel ara"></label><select id="billFilter"><option value="all">Tüm kayıtlar</option><option value="pending">Bekleyen</option><option value="askida">Askıda</option><option value="done">Tamamlanan</option></select><button id="billCsvBtn" class="btn btn-outline">CSV İndir</button></div>
+          <div id="billSummary" class="bill-summary"></div>
+          <article class="panel no-pad">
+            <div class="table-wrap"><table><thead><tr><th>Tarih · Saat</th><th>Malzeme</th><th>Miktar</th><th>Nereye</th><th>Personel</th><th>Birim ₺</th><th>Net ₺</th><th>KDV ₺</th><th>Toplam ₺</th><th>Fatura</th><th>Ödeme</th><th>Durum</th><th></th></tr></thead><tbody id="billRows"></tbody></table></div>
+            <div id="billEmpty" class="empty hidden">Kayıt yok. Depodan çıkış yapılan ürünler burada listelenir.</div>
+          </article>
+        </section>
+
+        <section id="reports" class="page">
+          <div class="filter-bar">
+            <select id="reportPeriod"><option value="today">Bugün</option><option value="week">Bu Hafta</option><option value="month" selected>Bu Ay</option><option value="all">Tüm Zamanlar</option></select>
+            <button id="reportCsvBtn" class="btn btn-outline">⬇ Excel (CSV)</button>
+            <button id="reportPdfBtn" class="btn btn-outline">🖨 PDF / Yazdır</button>
+          </div>
+          <div id="reportContent" class="report-grid"></div>
+        </section>
+
+        <section id="products" class="page">
+          <div class="filter-bar"><label class="search-box">⌕<input id="productAdminSearch" placeholder="Ürün ara"></label><button id="printAllQrBtn" class="btn btn-outline">🖨 44'lü Etiket Bas</button><button id="addProductBtn" class="btn btn-primary">＋ Yeni Ürün</button></div>
+          <article class="panel no-pad">
+            <div class="table-wrap"><table><thead><tr><th>Ürün</th><th>Kod</th><th>Kategori</th><th>Birim</th><th>Min.</th><th>Durum</th><th></th></tr></thead><tbody id="productRows"></tbody></table></div>
+            <div id="productEmpty" class="empty hidden">Henüz ürün yok. "＋ Yeni Ürün" ile başlayın.</div>
+          </article>
+        </section>
+
+        <section id="users" class="page">
+          <div class="filter-bar"><label class="search-box">⌕<input id="userSearch" placeholder="Kullanıcı ara"></label><button id="addUserBtn" class="btn btn-primary">＋ Yeni Kullanıcı</button></div>
+          <article class="panel no-pad">
+            <div class="table-wrap"><table><thead><tr><th>Kullanıcı</th><th>Görev</th><th>Rol</th><th>Durum</th><th></th></tr></thead><tbody id="userRows"></tbody></table></div>
+          </article>
+        </section>
+
+        <section id="settings" class="page">
+          <div class="settings-stack">
+            <article class="panel setting-row"><div><h3>Tam Yedek Al</h3><p>Tüm verileri dosya olarak indir. Başka cihaza taşımak için de kullanılır.</p></div><button id="backupBtn" class="btn btn-primary">İndir</button></article>
+            <article class="panel setting-row"><div><h3>Yedek Geri Yükle</h3><p>Yedek dosyasını bu cihaza yükle.</p></div><input id="restoreInput" type="file" accept="application/json" class="hidden"><button id="restoreBtn" class="btn btn-outline">Dosya Seç</button></article>
+            <article class="panel setting-row"><div><h3>Excel Raporları</h3><p>Stok ve hareket listesini CSV olarak indir.</p></div><div class="button-stack"><button id="settingsStockCsv" class="btn btn-outline">Stok</button><button id="settingsMovementCsv" class="btn btn-outline">Hareket</button></div></article>
+            <article class="panel setting-row"><div><h3>Etiket Hizalama (44'lü kağıt)</h3><p>Çıktı, etiket kağıdının bölmelerine tam oturmuyorsa mm cinsinden kaydırın (+ sağa/aşağı, − sola/yukarı). Önce "Test Sayfası" ile boş kağıda çerçeve basıp etiket kağıdının üzerine tutarak kontrol edin.</p></div><div class="align-stack"><label class="off-field">Yatay <input id="offX" type="number" step="0.5" value="0"><span>mm</span></label><label class="off-field">Dikey <input id="offY" type="number" step="0.5" value="0"><span>mm</span></label><button id="testSheetBtn" class="btn btn-outline">Test Sayfası Bas</button></div></article>
+            <article class="panel setting-row" data-admin-only>
+              <div style="width:100%"><h3>Son Silinen Veriler</h3><p>Bir sıfırlama yapıldığında silinen veriler otomatik olarak burada saklanır ve yeni bir sıfırlama yapılana kadar durur. "Geri Yükle" ile eski verileri geri getirebilirsiniz.</p>
+              <div id="snapshotList" class="snapshot-list"></div></div>
+            </article>
+            <article class="panel danger-zone reset-panel" data-super-only>
+              <div class="panel-head"><div><h3>Sıfırlama Formatları (Sistem Yöneticisi)</h3><p>Bu işlemler TÜM cihazları etkiler ve geri alınamaz. Öncesinde "Tam Yedek Al" önerilir.</p></div></div>
+              <div class="reset-grid">
+                <div class="reset-row"><div><b>Hareket &amp; Muhasebe Sıfırla</b><small>Tüm hareket ve muhasebe kayıtları silinir. Ürünler, stok miktarları ve kullanıcılar aynen kalır — yeni döneme temiz başlangıç.</small></div><button id="resetMovementsBtn" class="btn btn-danger">Sıfırla</button></div>
+                <div class="reset-row"><div><b>Stok Miktarlarını Sıfırla</b><small>Ürün kartları ve etiketler kalır, tüm depo miktarları 0 yapılır. Sayım öncesi kullanışlıdır.</small></div><button id="resetStocksBtn" class="btn btn-danger">Sıfırla</button></div>
+                <div class="reset-row"><div><b>Fabrika Formatı</b><small>Her şey silinir: ürünler, kullanıcılar, hareketler, muhasebe. Sistem ilk güne döner, sadece yönetici hesabı kalır.</small></div><button id="resetBtn" class="btn btn-danger">Formatla</button></div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="productModal" class="modal hidden"><div class="modal-card modal-lg"><div class="modal-head"><div><h3 id="productModalTitle">Yeni Ürün</h3></div><button class="icon-btn" data-close-modal="productModal">✕</button></div><form id="productForm"><input id="productId" type="hidden">
+  <div class="img-pick"><div id="productImgBox" class="img-box">📷</div><div class="img-btns"><button type="button" id="pickImgBtn" class="mini-btn">Fotoğraf Seç / Çek</button><button type="button" id="removeImgBtn" class="mini-btn danger hidden">Görseli Kaldır</button></div><input id="productImgInput" type="file" accept="image/*" class="hidden"></div>
+  <div class="form-grid">
+    <label class="field"><span>Ürün adı</span><input id="productName" required></label><label class="field"><span>Ürün kodu</span><input id="productCode" required></label><label class="field"><span>Kategori</span><input id="productCategory" placeholder="Sondaj, hidrolik..."></label><label class="field"><span>Birim</span><select id="productUnit"><option>Adet</option><option>Metre</option><option>Litre</option><option>Kg</option><option>Takım</option><option>Kutu</option></select></label><label class="field"><span>Ostim stok</span><input id="productOstim" type="number" min="0" step="0.01" value="0"></label><label class="field"><span>Yenikent stok</span><input id="productYenikent" type="number" min="0" step="0.01" value="0"></label><label class="field"><span>Ofis stok</span><input id="productOfis" type="number" min="0" step="0.01" value="0"></label><label class="field"><span>Minimum stok uyarısı</span><input id="productMin" type="number" min="0" step="0.01" value="0"></label><label class="field"><span>Birim fiyat (₺, stok değeri için)</span><input id="productPrice" type="number" min="0" step="0.01" value="0"></label><label class="field"><span>Durum</span><select id="productActive"><option value="true">Aktif</option><option value="false">Pasif</option></select></label>
+  </div><div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="productModal">Vazgeç</button><button type="submit" class="btn btn-primary">Kaydet</button></div></form></div></div>
+
+  <div id="userModal" class="modal hidden"><div class="modal-card modal-lg"><div class="modal-head"><div><h3 id="userModalTitle">Yeni Kullanıcı</h3></div><button class="icon-btn" data-close-modal="userModal">✕</button></div><form id="userForm"><input id="userId" type="hidden"><div class="form-grid">
+    <label class="field"><span>Ad soyad</span><input id="userNameField" required></label><label class="field"><span>Kullanıcı adı</span><input id="usernameField" required autocomplete="off"></label><label class="field"><span>Şifre</span><input id="passwordField" required autocomplete="new-password"></label><label class="field"><span>Rol</span><select id="roleField"><option value="depot">Personel (sadece QR ekranı)</option><option value="accounting">Muhasebe (fatura &amp; tahsilat)</option><option value="admin">Yönetici (tüm panel)</option></select></label><label class="field"><span>Görev</span><input id="jobField" placeholder="Ostim depo sorumlusu"></label><label class="field"><span>Durum</span><select id="userActiveField"><option value="true">Aktif</option><option value="false">Pasif</option></select></label>
+  </div><div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="userModal">Vazgeç</button><button type="submit" class="btn btn-primary">Kaydet</button></div></form></div></div>
+
+  <div id="billingModal" class="modal hidden"><div class="modal-card modal-lg">
+    <div class="modal-head"><div><h3>Muhasebe Kaydı</h3><p id="billProductInfo"></p></div><button class="icon-btn" data-close-modal="billingModal">✕</button></div>
+    <div id="billMeta" class="bill-meta"></div>
+    <label class="field"><span>Müşteri / Nereye</span><input id="billTarget" autocomplete="off" placeholder="Müşteri adı"></label>
+    <div id="billLines" class="bill-lines"></div>
+    <div class="bill-total">Ara toplam: <b id="billSubTxt">—</b></div>
+    <div class="bill-discount"><span>İndirim</span><input id="billDiscount" type="number" min="0" step="0.01" placeholder="0" inputmode="decimal"><div class="seg mini"><button type="button" id="discTL" class="active">₺</button><button type="button" id="discPct">%</button></div><b id="billDiscTxt" class="disc-amt">—</b></div>
+    <div class="bill-discount" id="billVatRow"><span>KDV</span><input id="billVat" type="number" min="0" max="100" step="1" value="20" inputmode="numeric"><span class="vat-pct">%</span><b id="billVatTxt" class="disc-amt">—</b></div>
+    <div class="bill-total grand">Genel toplam: <b id="billTotalTxt">—</b></div>
+    <div class="seg-group"><span>Fatura</span><div class="seg"><button type="button" id="segInvYes">Kesildi</button><button type="button" id="segInvNo">Kesilmedi</button></div></div>
+    <div class="seg-group"><span>Ödeme</span><div class="seg"><button type="button" id="segPaidYes">Alındı</button><button type="button" id="segPaidNo">Alınmadı · askıya al</button></div></div>
+    <label class="field"><span>Not (isteğe bağlı)</span><input id="billNote" placeholder="Elden nakit, havale, vadeli..." autocomplete="off"></label>
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="billingModal">Vazgeç</button><button type="button" id="billSaveBtn" class="btn btn-primary">Kaydet</button></div>
+  </div></div>
+
+  <div id="ekstreModal" class="modal hidden"><div class="modal-card modal-lg">
+    <div class="modal-head"><div><h3>Ürün Ekstresi</h3><p id="ekstreProductInfo"></p></div><button class="icon-btn" data-close-modal="ekstreModal">✕</button></div>
+    <div id="ekstreSummary" class="ekstre-summary"></div>
+    <div class="table-wrap ekstre-wrap"><table><thead><tr><th>Tarih · Saat</th><th>İşlem</th><th>Miktar</th><th>Nereden → Nereye</th><th>Personel</th></tr></thead><tbody id="ekstreRows"></tbody></table></div>
+    <div id="ekstreEmpty" class="empty hidden">Bu ürün için henüz hareket kaydı yok.</div>
+  </div></div>
+
+  <div id="mixQrModal" class="modal hidden"><div class="modal-card modal-lg">
+    <div class="modal-head"><div><h3>44'lü Etiket Bas</h3><p>Yazdırılacak ürünleri seçin, her biri için etiket adedini girin. 44'lü A4 etiket kağıdına göre dizilir.</p></div><button class="icon-btn" data-close-modal="mixQrModal">✕</button></div>
+    <div class="mix-toolbar">
+      <label class="search-box">⌕<input id="mixSearch" placeholder="Ürün ara"></label>
+      <label class="mix-stock"><input id="mixUseStock" type="checkbox" checked> Stok adedince</label>
+      <label class="mix-default" id="mixDefaultWrap" style="display:none">Varsayılan adet <input id="mixDefaultQty" type="number" min="1" max="440" value="1"></label>
+      <button type="button" id="mixSelectAll" class="mini-btn">Tümünü Seç</button>
+    </div>
+    <div id="mixList" class="mix-list"></div>
+    <div class="form-actions mix-actions">
+      <span id="mixSummary" class="mix-summary">0 ürün · 0 etiket</span>
+      <span class="mix-note">Aynı ürünler peş peşe, yukarıdan aşağıya sıralanır</span>
+      <button type="button" class="btn btn-outline" data-close-modal="mixQrModal">Vazgeç</button>
+      <button type="button" id="mixPrintBtn" class="btn btn-primary">Yazdır</button>
+    </div>
+  </div></div>
+
+  <div id="sayimModal" class="modal hidden"><div class="modal-card modal-lg">
+    <div class="modal-head"><div><h3>Stok Sayımı</h3><p id="sayimDesc">Depo seçin, rafınızdaki her ürünün etiketini tek tek okutun. Bitirince sistemle karşılaştırılır.</p></div><button class="icon-btn" data-close-modal="sayimModal">✕</button></div>
+    <div id="sayimSetup">
+      <label class="field"><span>Sayılacak depo</span><select id="sayimDepot"><option>Ostim Depo</option><option>Yenikent Depo</option><option>Ofis Depo</option><option value="both">Tüm depolar (toplam)</option></select></label>
+      <p class="muted">Her fiziksel ürün için etiketi bir kez okutun — aynı üründen 5 tane varsa 5 kez. Okumalar arasında kısa bekleme vardır, "cık" diye saydıkça ekranda görürsünüz. Sayım bitmeden sayfayı yenilemeyin.</p>
+      <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="sayimModal">Vazgeç</button><button type="button" id="sayimStartBtn" class="btn btn-primary">▶ Sayımı Başlat</button></div>
+    </div>
+    <div id="sayimReport" class="hidden">
+      <div id="sayimSummary" class="sayim-summary"></div>
+      <div class="table-wrap sayim-table"><table><thead><tr><th>Malzeme</th><th class="num">Sistem</th><th class="num">Sayılan</th><th class="num">Fark</th><th>Durum</th></tr></thead><tbody id="sayimRows"></tbody></table></div>
+      <div id="sayimUnknown" class="alert alert-warning hidden"></div>
+      <div class="form-actions"><button type="button" id="sayimResumeBtn" class="btn btn-outline">‹ Sayıma Devam</button><button type="button" id="sayimCsvBtn" class="btn btn-outline">CSV İndir</button><button type="button" id="sayimApplyBtn" class="btn btn-primary">✎ Farkları Stoğa Uygula</button><button type="button" id="sayimCloseBtn" class="btn btn-outline">Kapat</button></div>
+    </div>
+  </div></div>
+
+  <div id="qrModal" class="modal hidden"><div class="modal-card qr-card"><div class="modal-head"><div><h3>QR Ürün Etiketi</h3><p id="qrProductName"></p></div><button class="icon-btn" data-close-modal="qrModal">✕</button></div><div id="qrCode"></div><b id="qrLabelName" class="qr-label-name"></b><code id="qrCodeText"></code><button id="printQrBtn" class="btn btn-primary btn-block">Bu Etiketi Yazdır</button></div></div>
+
+  <div id="bulkModal" class="modal hidden"><div class="modal-card modal-lg">
+    <div class="modal-head"><div><h3 id="bulkTitle">Toplu Çıkış</h3><p id="bulkHelp">Ürün listesini yapıştırın. Her satır 1 adettir; adet yazmak için satır başına "5 x" ya da sonuna "x 5" ekleyin (ör. 5 x SK403/37). Marka adları sorun olmaz, sistem eşleştirir.</p></div><button class="icon-btn" data-close-modal="bulkModal">✕</button></div>
+    <textarea id="bulkText" class="bulk-text" rows="7" placeholder="CAPRARI MCH43-8&#10;İMPO SK 10 HP&#10;PAN 4041-4/18&#10;PAN 4041-4/18"></textarea>
+    <div class="form-grid">
+      <label class="field"><span id="bulkDepotLabel">Hangi depodan?</span><select id="bulkDepot"><option>Ostim Depo</option><option>Yenikent Depo</option><option>Ofis Depo</option></select></label>
+      <label class="field" id="bulkTargetField"><span>Nereye gidiyor?</span><select id="bulkTarget"><option value="sayim">Sayım Düzeltme (stok düşümü)</option><option value="customer">Müşteriye Satış</option><option>Sondaj Makinesi 1</option><option>Sondaj Makinesi 2</option><option>Sondaj Makinesi 3</option><option>Vinç 1</option></select></label>
+      <label class="field" id="bulkCustomerField"><span>Müşteri adı</span><input id="bulkCustomer" placeholder="Müşteri adı girin" autocomplete="off"></label>
+      <label class="field"><span id="bulkNoteLabel">Açıklama (nereye/neden)</span><input id="bulkNote" placeholder="Örn: Ahmet Bey şantiyesi" autocomplete="off"></label>
+    </div>
+    <div id="bulkPreview" class="bulk-preview"></div>
+    <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="bulkModal">Vazgeç</button><button type="button" id="bulkSaveBtn" class="btn btn-primary" disabled>Çıkışları Kaydet</button></div>
+  </div></div>
+
+  <div id="scanModal" class="modal hidden"><div class="modal-card scan-card">
+    <div class="modal-head"><div><h3>QR ile İşlem</h3><p id="scanModalDesc">Ne yapacaksınız?</p></div><button class="icon-btn" data-close-modal="scanModal">✕</button></div>
+    <div id="scanModeStep" class="scan-mode-step">
+      <button type="button" id="scanModeIn" class="scan-mode-btn in"><span>⬇</span><b>GİRİŞ</b><small>Depoya mal girişi</small></button>
+      <button type="button" id="scanModeOut" class="scan-mode-btn out"><span>⬆</span><b>ÇIKIŞ</b><small>Depodan mal çıkışı</small></button>
+      <button type="button" id="scanModeTransfer" class="scan-mode-btn transfer"><span>⇄</span><b>TRANSFER</b><small>Depolar arası taşıma</small></button>
+    </div>
+    <div id="scanStage" class="scan-stage hidden">
+      <video id="scanVideo" playsinline muted></video>
+      <div class="scan-frame"><span></span></div>
+      <button type="button" id="zoomBtn" class="torch-btn zoom-btn hidden" title="Yakınlaştır">1x</button>
+      <button type="button" id="torchBtn" class="torch-btn" title="Fener">💡</button>
+    </div>
+    <div id="scanStatus" class="scan-status hidden">Kamera başlatılıyor…</div>
+    <div id="sayimBar" class="sayim-bar hidden"><b id="sayimTotal">0</b><span id="sayimLastTxt">Etiketleri art arda okutun</span><button type="button" id="sayimFinishBtn" class="btn btn-primary">✓ Bitir</button></div>
+    <div id="sayimConfirm" class="sayim-confirm hidden">
+      <b id="sayimConfirmTxt">Ürün</b>
+      <div class="sayim-confirm-btns"><button type="button" id="sayimYes" class="btn btn-primary">✓ EVET, SAY</button><button type="button" id="sayimNo" class="btn btn-outline">✗ HAYIR</button></div>
+    </div>
+    <button type="button" id="manualPickBtn" class="btn btn-outline btn-block hidden">Kod okunmuyor mu? Listeden seçin</button>
+    <button type="button" id="scanBackBtn" class="scan-back hidden">‹ Giriş/Çıkış seçimine dön</button>
+    <div id="scanPickStep" class="scan-pick hidden">
+      <label class="search-box">⌕<input id="pickSearch" placeholder="Ürün adı veya kod yazın"></label>
+      <div id="pickList" class="pick-list"></div>
+      <button type="button" id="pickBackBtn" class="scan-back">‹ Kameraya dön</button>
+    </div>
+    <div id="scanResult" class="scan-result hidden">
+      <div class="scan-product"><div class="product-avatar" id="scanAvatar">Ü</div><div><b id="scanProductName"></b><small id="scanProductMeta"></small></div><span id="scanModeBadge" class="stock-pill pill-ok">GİRİŞ</span></div>
+      <div class="scan-stocks"><span>Ostim: <b id="scanOstim">0</b></span><span>Yenikent: <b id="scanYenikent">0</b></span><span>Ofis: <b id="scanOfis">0</b></span><span>Toplam: <b id="scanTotal">0</b></span></div>
+      <form id="quickForm">
+        <label class="field"><span id="quickDepotLabel">Depo</span><select id="quickDepot"><option>Ostim Depo</option><option>Yenikent Depo</option><option>Ofis Depo</option></select></label><label class="field hidden" id="quickTransferField"><span>Hangi depoya aktarılacak?</span><select id="quickTransferTo"></select></label>
+        <label class="field hidden" id="quickTargetField"><span>Nereye gidiyor?</span><select id="quickTarget"><option value="customer">Müşteriye Satış</option><option>Sondaj Makinesi 1</option><option>Sondaj Makinesi 2</option><option>Sondaj Makinesi 3</option><option>Vinç 1</option></select></label>
+        <label class="field hidden" id="quickCustomerField"><span>Müşteri adı</span><input id="quickCustomer" placeholder="Müşteri adı girin" autocomplete="off"></label>
+        <label class="field hidden" id="quickNoteField"><span>Nereye gidiyor? / Açıklama <b style="color:#c22b2b">(zorunlu)</b></span><input id="quickNote" placeholder="Örn: Ankara şantiyesi, kule montajı için" autocomplete="off"></label>
+        <label class="field hidden" id="quickReasonField"><span>İstisnai çıkış nedeni <b style="color:#c22b2b">(zorunlu)</b></span><input id="quickReason" placeholder="Örn: Acil şantiye ihtiyacı, sayım farkı düzeltilecek" autocomplete="off"></label>
+        <label class="field"><span>Miktar</span><input id="quickQty" type="number" min="0.01" step="0.01" value="1" required></label>
+        <div id="quickWarning" class="alert alert-warning hidden"></div>
+        <button type="submit" id="quickSubmit" class="btn btn-primary btn-block">Kaydet</button>
+      </form>
+      <button type="button" id="rescanBtn" class="btn btn-outline btn-block">↻ Başka Ürün Tara</button>
+    </div>
+  </div></div>
+
+  <div id="labelSheet" class="label-sheet" aria-hidden="true"></div>
+  <div id="modalOverlay" class="overlay hidden"></div><div id="toast" class="toast hidden"></div>
+  <div id="versionTag" class="version-tag" title="Sistem sürümü"></div>
+</body>
+</html>
